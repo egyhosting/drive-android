@@ -70,6 +70,20 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon assembleEgyhostingDebug assembleEgyhostingRelease bundleEgyhostingRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log"
 
+      # Public annotation with the release signer (certificate fingerprints are not secret; Play shows the same).
+      - name: Report signing
+        if: success()
+        run: |
+          aab=$(ls app/build/outputs/bundle/egyhostingRelease/*.aab 2>/dev/null | head -1)
+          if [ -z "$aab" ]; then echo "::warning title=Release AAB::not found"; exit 0; fi
+          if out=$(keytool -printcert -jarfile "$aab" 2>&1) && echo "$out" | grep -q "SHA256:"; then
+            owner=$(echo "$out" | grep -m1 "Owner:" | sed 's/^ *Owner: *//')
+            sha=$(echo "$out" | grep -m1 "SHA256:" | sed 's/^ *SHA256: *//')
+            echo "::notice title=Release AAB signed::$(basename "$aab") | $owner | SHA-256 $sha"
+          else
+            echo "::warning title=Release AAB is NOT signed::$(echo "$out" | head -3 | tr '\n' ' ')"
+          fi
+
       # Job logs need a GitHub login to read; annotations are public, so surface the Gradle error there.
       - name: Report Gradle error
         if: failure()
