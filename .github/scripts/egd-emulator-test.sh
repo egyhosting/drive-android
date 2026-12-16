@@ -67,7 +67,10 @@ run_monkey() {
   local phase=$1 events=$2
   adb shell monkey -p "$PKG" --pct-syskeys 0 --pct-appswitch 5 --throttle 200 -s "$MONKEY_SEED" -v "$events" \
     > "$OUT/monkey-$phase.txt" 2>&1
-  note "$phase: monkey exit $? ($(grep -c '^:Sending' "$OUT/monkey-$phase.txt") events sent)"
+  local code=$? sent
+  sent=$(grep -cE '^ *:Sending|^Events injected' "$OUT/monkey-$phase.txt")
+  note "$phase: monkey exit $code, $(grep -m1 -E '^Events injected' "$OUT/monkey-$phase.txt" || echo 'no events injected line')"
+  [ "$sent" -gt 0 ] || fail "$phase: monkey did not run (see monkey-$phase.txt)"
 }
 
 # Records "crash|ok <exception>" per activity into $OUT/sweep/<phase>.txt.
@@ -113,15 +116,24 @@ app_pids() {
 }
 
 # Linkage errors in any log line of the app's processes; logged-and-caught ones count too.
+# Linkage errors in any log line of the app's processes, logged-and-caught ones too. The production build is the
+# reference: only errors (error type + missing class or member) it does not have are R8 regressions.
 check_log() {
-  local phase=$1 log=$2 pids lines
+  local phase=$1 log=$2 pids new known names
   pids=$(app_pids "$log")
-  [ -n "$pids" ] || { note "$phase: no app process seen in logcat"; return; }
+  [ -n "$pids" ] || { fail "$phase: no app process seen in logcat"; return; }
   awk -v p="^($pids)\$" '$3 ~ p' "$log" > "$OUT/logcat-$phase-app.txt"
-  lines=$(grep -E "$LINKAGE_ERRORS" "$OUT/logcat-$phase-app.txt" | head -20)
-  [ -z "$lines" ] || fail "$phase: linkage errors in app log: $lines"
-  lines=$(grep -cE "$REFLECTION_WARNINGS" "$OUT/logcat-$phase-app.txt")
-  note "$phase: $lines log lines matching reflection/resource warning patterns"
+  grep -oE "($LINKAGE_ERRORS)[^;]*;?" "$OUT/logcat-$phase-app.txt" | sort -u > "$OUT/linkage-$phase.txt"
+  note "$phase: $(grep -cE "$REFLECTION_WARNINGS" "$OUT/logcat-$phase-app.txt") log lines matching reflection/resource warning patterns"
+  [ "$phase" = baseline ] && { note "baseline: linkage errors: $(paste -sd'|' "$OUT/linkage-baseline.txt")"; return; }
+  known=$(comm -12 "$OUT/linkage-$phase.txt" "$OUT/linkage-baseline.txt" | paste -sd'|')
+  [ -z "$known" ] || note "$phase: linkage errors also in the production build: $known"
+  new=$(comm -23 "$OUT/linkage-$phase.txt" "$OUT/linkage-baseline.txt")
+  [ -n "$new" ] || return 0
+  names=$(grep -E "$LINKAGE_ERRORS" "$OUT/logcat-$phase-app.txt" | grep -oE 'Class<[^>]+>' | sort -u | head -10 \
+    | sed -E 's/Class<(.*)>/\1/' | while read -r obf; do
+        echo "$obf=$(grep -m1 -E "^[^ ]+ -> ${obf//./\\.}:\$" "$MAPPING" | cut -d' ' -f1)"; done | paste -sd' ')
+  fail "$phase: linkage errors not in the production build: $(echo "$new" | paste -sd'|') | classes: $names"
 }
 
 start_logcat() {
@@ -136,6 +148,7 @@ ACTIVITIES=$("$aapt2" dump xmltree --file AndroidManifest.xml "$R8_APK" \
   | awk '/E: (activity|activity-alias) /{want=1; next} want && /android:name\(/ { match($0, /="[^"]+"/);
       print substr($0, RSTART + 2, RLENGTH - 3); want=0 } /E: /{want=0}' | sort -u)
 note "activities in manifest: $(echo "$ACTIVITIES" | wc -l)"
+[ "$(echo "$ACTIVITIES" | wc -l)" -ge 10 ] || fail "could not read the activity list from the manifest"
 note "device: API $(adb shell getprop ro.build.version.sdk | tr -d '\r'), $(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
 
 prepare_device
@@ -154,6 +167,7 @@ check_crashes baseline-monkey baseline
 clear_crashes
 sweep_activities baseline
 stop_logcat
+check_log baseline "$OUT/logcat-baseline.txt"
 
 start_logcat upgrade
 adb install -r "$R8_APK" > "$OUT/install-upgrade.txt" 2>&1 || fail "upgrade: install -r failed: $(cat "$OUT/install-upgrade.txt")"
