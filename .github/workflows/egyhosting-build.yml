@@ -177,7 +177,19 @@ jobs:
           EGD_KEYSTORE_PASSWORD: ${{ secrets.EGD_KEYSTORE_PASSWORD }}
           EGD_KEY_ALIAS: ${{ secrets.EGD_KEY_ALIAS }}
           EGD_KEY_PASSWORD: ${{ secrets.EGD_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleEgyhostingRelease
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon assembleEgyhostingRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      - name: Report Gradle error
+        if: failure()
+        run: |
+          f="$RUNNER_TEMP/gradle.log"
+          [ -f "$f" ] || exit 0
+          msg=$( { grep -n -A25 "What went wrong" "$f" || true; } | head -c 20000)
+          [ -n "$msg" ] || msg=$(tail -n 60 "$f")
+          msg="${msg//'%'/'%25'}"; msg="${msg//$'\r'/}"; msg="${msg//$'\n'/'%0A'}"
+          echo "::error title=Gradle failed::$msg"
 
       - name: Remove keystore
         if: always()
@@ -210,7 +222,19 @@ jobs:
           echo "org.gradle.parallel=true" >> gradle.properties
 
       - name: JVM unit tests
-        run: ./gradlew --no-daemon --continue testEgyhostingDebugUnitTest
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --continue testEgyhostingDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      - name: Report Gradle error
+        if: failure()
+        run: |
+          f="$RUNNER_TEMP/gradle.log"
+          [ -f "$f" ] || exit 0
+          msg=$( { grep -n -A25 "What went wrong" "$f" || true; } | head -c 20000)
+          [ -n "$msg" ] || msg=$(tail -n 60 "$f")
+          msg="${msg//'%'/'%25'}"; msg="${msg//$'\r'/}"; msg="${msg//$'\n'/'%0A'}"
+          echo "::error title=Gradle failed::$msg"
 
       - name: Report unit tests
         if: always()
