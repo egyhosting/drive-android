@@ -91,3 +91,10 @@
 -dontwarn com.android.org.conscrypt.**
 -dontwarn org.apache.harmony.xnet.provider.jsse.**
 -dontwarn sun.security.x509.**
+-dontwarn aQute.bnd.annotation.**
+-dontwarn javax.servlet.**
+-dontwarn java.beans.**
+-dontwarn java.time.zone.ZoneRulesProvider
+-dontwarn com.github.benmanes.caffeine.cache.**
+-dontwarn com.google.re2j.**
+-dontwarn org.joda.convert.**
