@@ -19,6 +19,7 @@ Everything EgyHosting-specific is in one place, so upstream updates merge cleanl
 | `app/src/egyhosting/res/values*/egd_strings.xml` | upstream strings that hardcode "Nextcloud" |
 | `app/src/egyhosting/res/mipmap-*`, `drawable*` | launcher icon, splash and logos (replace the Nextcloud trademark artwork) |
 | `.github/workflows/egyhosting-build.yml` | CI build (`main`, `release/**`, tags); upstream workflows parked in `.github/upstream-workflows-disabled` |
+| `.github/scripts/egd-emulator-test.sh` | CI emulator smoke test of the R8 release: upgrade from the Play build (`PROD_REF` in the workflow) and fresh install, no account |
 
 Login always goes to `https://drive.egyhosting.com` (browser login flow, no server address field).
 Push notifications are not enabled yet (the generic flavor has no Firebase).
