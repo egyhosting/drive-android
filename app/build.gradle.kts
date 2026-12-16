@@ -72,7 +72,7 @@ configurations.configureEach {
 val versionMajor = 35
 val versionMinor = 0
 val versionPatch = 2
-val versionBuild = 90 // 0-50=Alpha / 51-98=RC / 90-99=stable
+val versionBuild = 91 // 0-50=Alpha / 51-98=RC / 90-99=stable
 
 val ndkEnv = buildMap {
     file("${project.rootDir}/ndk.env").readLines().forEach {
@@ -157,6 +157,8 @@ android {
         buildTypes {
             release {
                 buildConfigField("String", "NC_TEST_SERVER_DATA_STRING", "\"\"")
+                // Used only by variants that enable minification, see androidComponents below.
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             }
 
             debug {
@@ -272,6 +274,15 @@ android {
         }
     }
 
+}
+
+// EgyHosting Drive: R8 shrinking and obfuscation for the Play release only (Google Play "DEX optimisation"
+// requirement). Upstream flavors keep their unminified release builds.
+androidComponents {
+    beforeVariants(selector().withBuildType("release").withFlavor("default" to "egyhosting")) { variant ->
+        variant.isMinifyEnabled = true
+        variant.shrinkResources = true
+    }
 }
 
 ksp.arg("room.schemaLocation", "$projectDir/schemas")

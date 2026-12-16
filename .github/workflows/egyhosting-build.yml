@@ -16,7 +16,7 @@ name: EgyHosting Drive build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "release/**" ]
     tags: [ "v*" ]
   workflow_dispatch:
 
@@ -84,6 +84,21 @@ jobs:
             echo "::warning title=Release AAB is NOT signed::$(echo "$out" | head -3 | tr '\n' ' ')"
           fi
 
+      # Evidence for Play's "DEX optimisation" check: R8 mapping bundled in the AAB and share of renamed classes.
+      - name: Report R8
+        if: success()
+        run: |
+          aab=$(ls app/build/outputs/bundle/egyhostingRelease/*.aab 2>/dev/null | head -1)
+          map=app/build/outputs/mapping/egyhostingRelease/mapping.txt
+          if [ ! -f "$map" ]; then echo "::warning title=R8::no mapping.txt, release was not minified"; exit 0; fi
+          inaab=$(unzip -l "$aab" | grep -E "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map" | awk '{print $1" bytes"}')
+          stats=$(awk '/^[^ #].* -> .*:$/ { n++; split($0, a, " -> "); sub(/:$/, "", a[2]); if (a[1] != a[2]) r++ }
+            END { printf "classes %d, renamed %d (%.1f%%)", n, r, 100 * r / n }' "$map")
+          app=$(awk '/^(com\.owncloud\.android|com\.nextcloud)\.[^ ]* -> .*:$/ { n++; split($0, a, " -> "); sub(/:$/, "", a[2]); if (a[1] != a[2]) r++ }
+            END { printf "app classes %d, renamed %d (%.1f%%)", n, r, 100 * r / n }' "$map")
+          sample=$(grep -E "^com\.owncloud\.android\.ui\.activity\.[A-Za-z]+ -> " "$map" | head -3 | tr '\n' ' ')
+          echo "::notice title=R8 enabled::mapping.txt $(stat -c %s "$map") bytes | in AAB: ${inaab:-MISSING} | $stats | $app | e.g. $sample"
+
       # Job logs need a GitHub login to read; annotations are public, so surface the Gradle error there.
       - name: Report Gradle error
         if: failure()
@@ -92,6 +107,12 @@ jobs:
           [ -f "$f" ] || exit 0
           msg=$( { grep -n -A25 "What went wrong" "$f" || true; grep -nE "^e: |error:|ERROR:|AAPT: error" "$f" | head -40 || true; } | head -c 30000)
           [ -n "$msg" ] || msg=$(tail -n 80 "$f")
+          missing=$(find app/build -name missing_rules.txt 2>/dev/null | head -1)
+          if [ -n "$missing" ]; then
+            msg="$msg
+          missing_rules.txt:
+          $(head -c 20000 "$missing")"
+          fi
           msg="${msg//'%'/'%25'}"; msg="${msg//$'\r'/}"; msg="${msg//$'\n'/'%0A'}"
           echo "::error title=Gradle build failed::$msg"
 
@@ -111,4 +132,5 @@ jobs:
           path: |
             app/build/outputs/apk/egyhosting/release/*.apk
             app/build/outputs/bundle/egyhostingRelease/*.aab
+            app/build/outputs/mapping/egyhostingRelease/mapping.txt
           retention-days: 30
