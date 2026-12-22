@@ -72,7 +72,7 @@ configurations.configureEach {
 val versionMajor = 35
 val versionMinor = 0
 val versionPatch = 2
-val versionBuild = 93 // 0-50=Alpha / 51-98=RC / 90-99=stable
+val versionBuild = 94 // 0-50=Alpha / 51-98=RC / 90-99=stable
 
 val ndkEnv = buildMap {
     file("${project.rootDir}/ndk.env").readLines().forEach {

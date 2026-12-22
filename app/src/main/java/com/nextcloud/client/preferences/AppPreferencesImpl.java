@@ -21,6 +21,7 @@ import com.nextcloud.appReview.AppReviewShownModel;
 import com.nextcloud.client.account.User;
 import com.nextcloud.client.account.UserAccountManager;
 import com.nextcloud.client.account.UserAccountManagerImpl;
+import com.nextcloud.client.jobs.JobLogSerializer;
 import com.nextcloud.client.jobs.LogEntry;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
@@ -545,18 +546,14 @@ public final class AppPreferencesImpl implements AppPreferences {
 
     @Override
     public void saveLogEntry(List<LogEntry> logEntryList) {
-        Gson gson = new Gson();
-        String json = gson.toJson(logEntryList);
-        preferences.edit().putString(LOG_ENTRY, json).apply();
+        preferences.edit().putString(LOG_ENTRY, JobLogSerializer.toJson(logEntryList)).apply();
     }
 
     @Override
     public List<LogEntry> readLogEntry() {
         String json = preferences.getString(LOG_ENTRY, null);
         if (json == null) return emptyList();
-        Gson gson = new Gson();
-        Type listType = new TypeToken<List<LogEntry>>() {}.getType();
-        return gson.fromJson(json, listType);
+        return JobLogSerializer.fromJson(json);
     }
 
     @Override
