@@ -42,10 +42,8 @@ adb root > /dev/null 2>&1 && sleep 3 && adb wait-for-device
 adb logcat -G 16M
 adb install -g "$APK" > /dev/null || { note "install failed"; exit 1; }
 
-adb shell am start -W -n "$PKG/com.owncloud.android.authentication.AuthenticatorActivity" > /dev/null
-sleep 8
 adb shell "am start -W -n $PKG/com.owncloud.android.authentication.AuthenticatorActivity -a android.intent.action.VIEW -d 'nc://login/server:$SERVER&user:$TEST_USER&password:$TEST_PASSWORD'" > /dev/null
-sleep 25
+sleep 40
 note "accounts: $(adb shell dumpsys account | grep -oE 'Account \{name=[^}]*' | sort -u | tr '\n' ' ')"
 screenshot login; dump_ui login; note "after login: $(visible_text login)"
 
