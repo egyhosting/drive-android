@@ -592,14 +592,13 @@ public class OCFileListFragment extends ExtendedListFragment implements
 
     @Override
     public void uploadFromApp() {
-        Intent action = new Intent(Intent.ACTION_GET_CONTENT);
-        action = action.setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
-        action.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        // The chooser has to query every installed app first, which takes long on some devices
+        final var action = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .setType("*/*")
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
 
-        requireActivity().startActivityForResult(
-            Intent.createChooser(action, getString(R.string.upload_chooser_title)),
-            FileDisplayActivity.REQUEST_CODE__SELECT_CONTENT_FROM_APPS
-                                            );
+        requireActivity().startActivityForResult(action, FileDisplayActivity.REQUEST_CODE__SELECT_CONTENT_FROM_APPS);
     }
 
     @Override
