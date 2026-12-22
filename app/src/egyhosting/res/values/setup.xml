@@ -36,10 +36,10 @@
     <bool name="participate_enabled">false</bool>
     <bool name="recommend_enabled">true</bool>
 
-    <!-- Colours (the server theme #005F90 is applied at runtime too) -->
-    <color name="primary">#005F90</color>
-    <color name="primary_dark">#0F2438</color>
-    <color name="color_accent">#005F90</color>
+    <!-- Colours (the server theme #1B75BC is applied at runtime too) -->
+    <color name="primary">#1B75BC</color>
+    <color name="primary_dark">#0B2540</color>
+    <color name="color_accent">#1B75BC</color>
     <color name="login_text_color">#ffffff</color>
     <color name="login_text_hint_color">#B9CDE0</color>
 
