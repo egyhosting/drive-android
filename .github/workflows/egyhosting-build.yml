@@ -68,6 +68,17 @@ jobs:
           EGD_KEY_PASSWORD: ${{ secrets.EGD_KEY_PASSWORD }}
         run: |
           set -o pipefail
+          # Maven repositories sometimes refuse the runner; fetch the plugins first so a retry costs seconds
+          for try in 1 2 3 4; do
+            ./gradlew --no-daemon help > "$RUNNER_TEMP/plugins.log" 2>&1 && break
+            tail -n 25 "$RUNNER_TEMP/plugins.log"
+            v=$(sed -n 's/^ksp = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+            f="com/google/devtools/ksp/com.google.devtools.ksp.gradle.plugin/$v/com.google.devtools.ksp.gradle.plugin-$v.pom"
+            for r in https://dl.google.com/dl/android/maven2 https://plugins.gradle.org/m2 https://repo.maven.apache.org/maven2; do
+              echo "::notice::try $try: $r answers $(curl -sL -o /dev/null -w '%{http_code}' "$r/$f")"
+            done
+            sleep $((try * 30))
+          done
           ./gradlew --no-daemon assembleEgyhostingDebug assembleEgyhostingRelease bundleEgyhostingRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log"
 
       # Public annotation with the release signer (certificate fingerprints are not secret; Play shows the same).
