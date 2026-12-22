@@ -49,7 +49,16 @@ jobs:
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/central-mirror.gradle <<'GRADLE'
           beforeSettings { settings ->
-              def mirror = { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } }
+              // The plugin portal publishes its own plugin markers for these groups; their pinned checksums only match there
+              def mirror = {
+                  maven {
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                      content {
+                          excludeGroupByRegex("org\\.jetbrains\\.kotlin\\..+")
+                          excludeGroup("io.gitlab.arturbosch.detekt")
+                      }
+                  }
+              }
               settings.pluginManagement.repositories(mirror)
               settings.dependencyResolutionManagement.repositories(mirror)
           }
@@ -183,7 +192,16 @@ jobs:
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/central-mirror.gradle <<'GRADLE'
           beforeSettings { settings ->
-              def mirror = { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } }
+              // The plugin portal publishes its own plugin markers for these groups; their pinned checksums only match there
+              def mirror = {
+                  maven {
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                      content {
+                          excludeGroupByRegex("org\\.jetbrains\\.kotlin\\..+")
+                          excludeGroup("io.gitlab.arturbosch.detekt")
+                      }
+                  }
+              }
               settings.pluginManagement.repositories(mirror)
               settings.dependencyResolutionManagement.repositories(mirror)
           }
@@ -258,7 +276,16 @@ jobs:
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/central-mirror.gradle <<'GRADLE'
           beforeSettings { settings ->
-              def mirror = { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } }
+              // The plugin portal publishes its own plugin markers for these groups; their pinned checksums only match there
+              def mirror = {
+                  maven {
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                      content {
+                          excludeGroupByRegex("org\\.jetbrains\\.kotlin\\..+")
+                          excludeGroup("io.gitlab.arturbosch.detekt")
+                      }
+                  }
+              }
               settings.pluginManagement.repositories(mirror)
               settings.dependencyResolutionManagement.repositories(mirror)
           }
