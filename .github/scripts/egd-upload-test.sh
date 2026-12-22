@@ -71,9 +71,9 @@ upload() {
   fi
 }
 
+upload photo.jpg image/jpeg images Pictures
 upload tone.mp3 audio/mpeg audio Music
 upload clip.mp4 video/mp4 video Movies
-upload photo.jpg image/jpeg images Pictures
 
 adb shell dumpsys jobscheduler "$PKG" > "$OUT/jobs.txt" 2>&1
 adb logcat -d -v time > "$OUT/logcat.txt"
