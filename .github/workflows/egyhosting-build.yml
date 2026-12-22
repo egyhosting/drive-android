@@ -39,11 +39,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - uses: gradle/actions/wrapper-validation@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
 
       - name: Gradle settings
         run: |
+          # Maven Central rate-limits shared runner addresses (HTTP 429); ask Google's mirror of it first
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central-mirror.gradle <<'GRADLE'
+          beforeSettings { settings ->
+              def mirror = { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } }
+              settings.pluginManagement.repositories(mirror)
+              settings.dependencyResolutionManagement.repositories(mirror)
+          }
+          GRADLE
           echo "org.gradle.jvmargs=-Xmx6g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8 -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" >> gradle.properties
           echo "org.gradle.caching=true" >> gradle.properties
           echo "org.gradle.parallel=true" >> gradle.properties
@@ -163,11 +173,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - uses: gradle/actions/wrapper-validation@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
 
       - name: Gradle settings
         run: |
+          # Maven Central rate-limits shared runner addresses (HTTP 429); ask Google's mirror of it first
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central-mirror.gradle <<'GRADLE'
+          beforeSettings { settings ->
+              def mirror = { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } }
+              settings.pluginManagement.repositories(mirror)
+              settings.dependencyResolutionManagement.repositories(mirror)
+          }
+          GRADLE
           echo "org.gradle.jvmargs=-Xmx6g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8 -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" >> gradle.properties
           echo "org.gradle.caching=true" >> gradle.properties
           echo "org.gradle.parallel=true" >> gradle.properties
@@ -228,11 +248,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - uses: gradle/actions/wrapper-validation@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
 
       - name: Gradle settings
         run: |
+          # Maven Central rate-limits shared runner addresses (HTTP 429); ask Google's mirror of it first
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central-mirror.gradle <<'GRADLE'
+          beforeSettings { settings ->
+              def mirror = { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } }
+              settings.pluginManagement.repositories(mirror)
+              settings.dependencyResolutionManagement.repositories(mirror)
+          }
+          GRADLE
           echo "org.gradle.jvmargs=-Xmx6g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8 -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" >> gradle.properties
           echo "org.gradle.caching=true" >> gradle.properties
           echo "org.gradle.parallel=true" >> gradle.properties
