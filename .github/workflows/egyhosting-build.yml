@@ -190,6 +190,11 @@ jobs:
           EGD_KEY_PASSWORD: ${{ secrets.EGD_KEY_PASSWORD }}
         run: |
           set -o pipefail
+          for try in 1 2 3 4; do
+            ./gradlew --no-daemon help > "$RUNNER_TEMP/plugins.log" 2>&1 && break
+            tail -n 25 "$RUNNER_TEMP/plugins.log"
+            sleep $((try * 30))
+          done
           ./gradlew --no-daemon assembleEgyhostingRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log"
 
       - name: Report Gradle error
@@ -235,6 +240,11 @@ jobs:
       - name: JVM unit tests
         run: |
           set -o pipefail
+          for try in 1 2 3 4; do
+            ./gradlew --no-daemon help > "$RUNNER_TEMP/plugins.log" 2>&1 && break
+            tail -n 25 "$RUNNER_TEMP/plugins.log"
+            sleep $((try * 30))
+          done
           ./gradlew --no-daemon --continue testEgyhostingDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/gradle.log"
 
       - name: Report Gradle error
