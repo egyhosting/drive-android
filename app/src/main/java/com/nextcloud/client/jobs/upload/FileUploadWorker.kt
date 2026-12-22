@@ -87,6 +87,7 @@ class FileUploadWorker(
         const val TOTAL_UPLOAD_SIZE = "total_upload_size"
         const val SHOW_SAME_FILE_ALREADY_EXISTS_NOTIFICATION = "show_same_file_already_exists_notification"
         const val SKIP_AUTO_UPLOAD_CHECK = "skip_auto_upload_check"
+        const val IS_RETRY = "is_retry"
         private const val BATCH_SIZE = 100
 
         const val EXTRA_ACCOUNT_NAME = "ACCOUNT_NAME"
@@ -230,16 +231,21 @@ class FileUploadWorker(
             .setSilent(true)
             .build()
 
-    private enum class UploadFilesResult {
-        Success,
-        Error,
-        Retry;
-
-        fun toWorkerResult(): Result = when (this) {
-            Success -> Result.success()
-            Error -> Result.failure()
-            Retry -> Result.retry()
+    /**
+     * The outcome of each file is stored in the uploads table. Uploads are chained, so anything but success here would
+     * fail or hold back the uploads queued behind this worker.
+     */
+    private fun finishWith(retryableUploadIds: List<Long>, user: User): Result {
+        if (retryableUploadIds.isEmpty()) {
+            return Result.success()
         }
+
+        if (inputData.getBoolean(IS_RETRY, false)) {
+            return Result.retry()
+        }
+
+        backgroundJobManager.startFilesUploadRetryJob(user, retryableUploadIds.toLongArray())
+        return Result.success()
     }
 
     @Suppress("ReturnCount", "LongMethod", "DEPRECATION")
@@ -284,8 +290,7 @@ class FileUploadWorker(
         val client = OwnCloudClientManagerFactory.getDefaultSingleton().getClientFor(ocAccount, context)
         val syncFolderHelper = SyncFolderHelper(context)
         val syncedFolders = syncedFolderProvider.syncedFolders
-        var hasRetryableFailure = false
-        var hasNonRetryableFailure = false
+        val retryableUploadIds = mutableListOf<Long>()
 
         for ((index, upload) in uploads.withIndex()) {
             ensureActive()
@@ -355,10 +360,8 @@ class FileUploadWorker(
 
             if (!result.isSuccess && !result.code.isUserCancellation()) {
                 Log_OC.e(TAG, "upload failed for ${upload.remotePath}: ${result.code}")
-                if (UploadResult.fromOperationResult(result).isNonRetryable()) {
-                    hasNonRetryableFailure = true
-                } else {
-                    hasRetryableFailure = true
+                if (!UploadResult.fromOperationResult(result).isNonRetryable()) {
+                    retryableUploadIds.add(upload.uploadId)
                 }
             }
 
@@ -370,13 +373,7 @@ class FileUploadWorker(
             }
         }
 
-        val uploadFilesResult = when {
-            hasRetryableFailure -> UploadFilesResult.Retry
-            hasNonRetryableFailure -> UploadFilesResult.Error
-            else -> UploadFilesResult.Success
-        }
-
-        return@withContext uploadFilesResult.toWorkerResult()
+        return@withContext finishWith(retryableUploadIds, user)
     }
 
     private fun skip(upload: OCUpload): Boolean = when (upload.uploadStatus) {

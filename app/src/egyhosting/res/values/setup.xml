@@ -47,6 +47,7 @@
     <string name="url_help">https://egyhosting.com/drive.php</string>
     <string name="privacy_url">https://egyhosting.com/privacy.php</string>
     <bool name="imprint_enabled">true</bool>
+    <bool name="logger_enabled">true</bool>
     <string name="url_imprint">https://egyhosting.com/tos.php</string>
     <string name="url_app_download">"https://play.google.com/store/apps/details?id=com.egyhosting.drive"</string>
     <string name="url_server_install">https://egyhosting.com/drive.php</string>

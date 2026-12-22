@@ -95,6 +95,7 @@ internal class BackgroundJobManagerImpl(
         const val JOB_NOTIFICATION = "notification"
         const val JOB_ACCOUNT_REMOVAL = "account_removal"
         const val JOB_FILES_UPLOAD = "files_upload"
+        const val JOB_FILES_UPLOAD_RETRY = "files_upload_retry"
         const val JOB_FOLDER_DOWNLOAD = "folder_download"
         const val JOB_FILES_DOWNLOAD = "files_download"
         const val JOB_PDF_GENERATION = "pdf_generation"
@@ -124,6 +125,7 @@ internal class BackgroundJobManagerImpl(
         const val OFFLINE_OPERATIONS_PERIODIC_JOB_INTERVAL_MINUTES = 5L
         const val DEFAULT_IMMEDIATE_JOB_DELAY_SEC = 3L
         const val DEFAULT_BACKOFF_CRITERIA_DELAY_SEC = 300L
+        const val UPLOAD_RETRY_DELAY_SEC = 60L
         const val ALBUM_JOB_FILES_UPLOAD = "album_files_upload"
 
         private const val KEEP_LOG_MILLIS = 1000 * 60 * 60 * 24 * 3L
@@ -721,6 +723,33 @@ internal class BackgroundJobManagerImpl(
                 workChain.enqueue()
             }
         }
+    }
+
+    /**
+     * Uses its own unique work: a request that waits for its backoff inside the regular upload chain would block
+     * every upload the user adds in the meantime.
+     */
+    override fun startFilesUploadRetryJob(user: User, uploadIds: LongArray) {
+        val data = Data.Builder()
+            .putString(FileUploadWorker.ACCOUNT, user.accountName)
+            .putInt(FileUploadWorker.TOTAL_UPLOAD_SIZE, uploadIds.size)
+            .putLongArray(FileUploadWorker.UPLOAD_IDS, uploadIds)
+            .putInt(FileUploadWorker.CURRENT_BATCH_INDEX, 0)
+            .putBoolean(FileUploadWorker.IS_RETRY, true)
+            .build()
+
+        val request = oneTimeRequestBuilder(FileUploadWorker::class, JOB_FILES_UPLOAD, user)
+            .setInputData(data)
+            .setConstraints(SupportedNetworkTransports.getConstraints())
+            .setInitialDelay(UPLOAD_RETRY_DELAY_SEC, TimeUnit.SECONDS)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, DEFAULT_BACKOFF_CRITERIA_DELAY_SEC, TimeUnit.SECONDS)
+            .build()
+
+        workManager.enqueueUniqueWork(
+            JOB_FILES_UPLOAD_RETRY + user.accountName,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            request
+        )
     }
 
     private fun startAlbumsFileUploadJobTag(accountName: String): String = ALBUM_JOB_FILES_UPLOAD + accountName

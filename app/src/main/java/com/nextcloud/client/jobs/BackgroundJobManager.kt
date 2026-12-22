@@ -142,6 +142,7 @@ interface BackgroundJobManager {
         showSameFileAlreadyExistsNotification: Boolean,
         skipAutoUploadCheck: Boolean = false
     )
+    fun startFilesUploadRetryJob(user: User, uploadIds: LongArray)
     fun startAlbumFilesUploadJob(user: User, uploadIds: LongArray, albumName: String)
     fun getFileUploads(user: User): LiveData<List<JobInfo>>
     fun cancelFilesUploadJob(user: User)
